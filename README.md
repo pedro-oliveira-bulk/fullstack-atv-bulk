@@ -66,14 +66,11 @@ docker build -t frontend .
 Criamos uma rede isolada para que os containers consigam se comunicar pelo nome.
 
 ```bash
-# Criar a rede
-docker network create foobar
-
 # Rodar o Backend
-docker run -d --name backend --network foobar -p 8000:8000 backend
+docker run -d --name backend -p 8000:8000 backend
 
 # Rodar o Frontend
-docker run -d --name frontend --network foobar -p 3000:3000 frontend
+docker run -d --name frontend --link backend:backend -p 3000:3000 frontend
 
 ```
 
@@ -90,13 +87,8 @@ Após rodar os containers, você pode acessar a aplicação no seu navegador:
 
 ## Parar
 
-Para parar os serviços e remover a rede criada, utilize os comandos:
-
 ```bash
 # Parar e remover containers
 docker stop frontend backend
-
-# Remover a rede
-docker network rm foobar
 
 ```
