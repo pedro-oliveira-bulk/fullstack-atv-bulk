@@ -1,9 +1,12 @@
 FROM node:17-alpine
+
 WORKDIR /app
 COPY package*.json /app/
 
-RUN npm i --silent
-RUN npm i -g react-scripts@5.0.0
+RUN npm install --silent
+RUN npm install -g react-scripts@5.0.0
+
+RUN apk add --no-cache curl
 
 COPY . ./
 

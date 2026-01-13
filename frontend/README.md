@@ -1,70 +1,179 @@
-# Getting Started with Create React App
+# =====================================================
+# ATIVIDADE FULLSTACK - FASTAPI + REACT
+# =====================================================
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+# Estrutura do projeto
+# ├── backend/
+# │   ├── main.py
+# │   ├── date.json
+# │   ├── requirements.txt
+# │   └── Dockerfile
+# └── frontend/
+#     ├── src/App.js
+#     ├── package.json
+#     └── Dockerfile
 
-## Available Scripts
+# =====================================================
+# PASSO 1 - BACKEND
+# =====================================================
 
-In the project directory, you can run:
+# Entrar na pasta backend
+cd backend
 
-### `npm start`
+# Criar requirements.txt
+echo "fastapi
+uvicorn
+pydantic" > requirements.txt
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+# Criar main.py
+echo "from typing import List
+from fastapi import FastAPI
+from pydantic import BaseModel
+import json
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+app = FastAPI()
 
-### `npm test`
+class Person(BaseModel):
+    id: int
+    name: str
+    age: int
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+DB: List[Person] = [
+    Person(id=1,name=\"Jamila\", age=22),
+    Person(id=2,name=\"Alex\", age=18),
+    Person(id=3,name=\"Ali\", age=15)
+]
 
-### `npm run build`
+@app.get(\"/api01\")
+def api01():
+    return DB
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+@app.get(\"/api02\")
+def api02():
+    with open(\"./date.json\", \"r\") as file:
+        date = json.load(file)
+    return date" > main.py
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+# Criar date.json
+echo '[
+  { "id": 1, "name": "Pedro", "age": 22 },
+  { "id": 2, "name": "Camila", "age": 21 },
+  { "id": 3, "name": "Seu Zé", "age": 50 }
+]' > date.json
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+# Criar Dockerfile do backend
+echo "FROM python:3.12-slim
+WORKDIR /api
+COPY ./requirements.txt /api/requirements.txt
+RUN pip install --no-cache-dir --upgrade -r /api/requirements.txt
+COPY . /api
+CMD [\"uvicorn\", \"main:app\", \"--host\", \"0.0.0.0\", \"--port\", \"8000\"]" > Dockerfile
 
-### `npm run eject`
+# =====================================================
+# PASSO 2 - FRONTEND
+# =====================================================
 
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
+# Entrar na pasta frontend
+cd ../frontend
 
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+# Criar package.json
+echo '{
+  "name": "frontend",
+  "version": "0.1.0",
+  "private": true,
+  "dependencies": {
+    "axios": "^1.13.2",
+    "react": "^19.2.3",
+    "react-dom": "^19.2.3",
+    "react-scripts": "5.0.1"
+  },
+  "scripts": {
+    "start": "react-scripts start",
+    "build": "react-scripts build",
+    "test": "react-scripts test",
+    "eject": "react-scripts eject"
+  }
+}' > package.json
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
+# Criar src/App.js
+mkdir -p src
+echo "import './App.css';
+import axios from 'axios';
+import { useState, useEffect } from 'react';
 
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
+function App() {
+  const [data, setData] = useState([]);
 
-## Learn More
+  useEffect(() => {
+    const path = window.location.pathname;
 
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
+    axios.get(\`http://backend:8000\${path}\`)
+      .then(res => setData(res.data))
+      .catch(err => console.error('Erro ao carregar dados:', err));
+  }, []);
 
-To learn React, check out the [React documentation](https://reactjs.org/).
+  return (
+    <div>
+      {data.map(p => <p key={p.id}>{p.id} {p.name} {p.age}</p>)}
+    </div>
+  );
+}
 
-### Code Splitting
+export default App;" > src/App.js
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
+# Criar Dockerfile do frontend
+echo "FROM node:17-alpine
+WORKDIR /app
+COPY package*.json /app/
+RUN npm install --silent
+RUN npm install -g react-scripts@5.0.0
+RUN apk add --no-cache curl
+COPY . ./
+CMD [\"npm\", \"start\"]" > Dockerfile
 
-### Analyzing the Bundle Size
+# =====================================================
+# PASSO 3 - BUILD DO DOCKER
+# =====================================================
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
+# Build backend
+cd ../backend
+docker build -t backend .
 
-### Making a Progressive Web App
+# Build frontend
+cd ../frontend
+docker build -t frontend .
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
+# =====================================================
+# PASSO 4 - CRIAR REDE DOCKER
+# =====================================================
 
-### Advanced Configuration
+docker network create foobar
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
+# =====================================================
+# PASSO 5 - RODAR CONTAINERS
+# =====================================================
 
-### Deployment
+# Rodar backend
+docker run -d --name backend --network foobar -p 8000:8000 backend
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
+# Rodar frontend
+docker run -d --name frontend --network foobar -p 3000:3000 frontend
 
-### `npm run build` fails to minify
+# =====================================================
+# PASSO 6 - TESTAR
+# =====================================================
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+# No navegador, acessar:
+# API01: http://localhost:3000/api01
+# API02: http://localhost:3000/api02
+
+# No backend direto (opcional):
+# API01: http://localhost:8000/api01
+# API02: http://localhost:8000/api02
+
+# =====================================================
+# PASSO 7 - PARAR CONTAINERS
+# =====================================================
+
+docker stop frontend backend
+docker network rm foobar

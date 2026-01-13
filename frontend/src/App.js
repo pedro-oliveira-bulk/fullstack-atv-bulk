@@ -1,18 +1,24 @@
-import logo from './logo.svg';
 import './App.css';
 import axios from 'axios';
 import { useState, useEffect } from 'react';
+
 function App() {
+  const [data, setData] = useState([]);
 
-  const [people, setPeople] = useState([]);
+  useEffect(() => {
+    const path = window.location.pathname;
+    
+    axios.get(`http://backend:8000${path}`)
+      .then(res => {
+        setData(res.data);
+      })
+  }, []);
 
-  useEffect(()=>{
-    axios.get("/api").then(res => setPeople(res.data));
-  }, [])
-
-  return people.map((p, index) => {
-    return <p key={index}>{p.id} {p.name} {p.age}</p>
-  })
+  return (
+    <div>
+      {data.map(p => <p key={p.id}>{p.id} {p.name} {p.age}</p>)}
+    </div>
+  );
 }
 
 export default App;
